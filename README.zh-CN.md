@@ -68,7 +68,9 @@ npm run desktop:pack
 
 **Build Windows Installer** 工作流会在修改应用或构建输入的 PR 中自动构建 Windows x64 安装包，也可以在 **Actions → Build Windows Installer → Run workflow** 中选择分支手动运行。
 
-工作流先运行测试和生产构建，再生成安装包。从成功运行页面的 **Artifacts** 下载 `Codex-Watcher-0.3.0-windows-x64`，其中包含 `Codex-Watcher-Setup-0.3.0.exe` 和 SHA256 校验文件。文件名取自 `package.json` 的版本号，产物保留 14 天。
+工作流先运行测试和生产构建，再生成安装包。从成功运行页面的 **Artifacts** 下载 `Codex-Watcher-<version>-windows-x64`，其中包含 `Codex-Watcher-Setup-<version>.exe` 和 SHA256 校验文件。文件名取自 `package.json` 的版本号，产物保留 14 天。
+
+发布打标签前，先将 `package.json` 和 `package-lock.json` 中相同的版本号合并到 main。main 及面向 main 的 PR 构建会拒绝低于已有稳定版本标签的版本号。
 
 该流程只生成构建产物，不发布 GitHub Release，也不会覆盖旧版安装包。打包命令失败时，即使目录中存在安装包也会将本次运行判定为失败。
 
@@ -86,14 +88,16 @@ npm run desktop:dev
 
 也可以直接打开 Web 仪表盘。
 
+`npm run dev` 和 `npm start` 只监听本机回环地址。状态接口读取本机账户数据，不应暴露到网络。
+
 ```text
-http://localhost:3000
+http://127.0.0.1:3000
 ```
 
 紧凑卡片页面可通过 `/widget` 访问。
 
 ```text
-http://localhost:3000/widget
+http://127.0.0.1:3000/widget
 ```
 
 ## 检查

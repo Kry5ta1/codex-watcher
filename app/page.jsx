@@ -1,57 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import useCodexStatus from "./hooks/useCodexStatus.js";
 import { expiryInfo, relativeChecked } from "../lib/widget.js";
 
 import CompanionTheme, { ClassicArtwork } from "./components/CompanionTheme.jsx";
 import AnnouncementClock from "./components/AnnouncementClock.jsx";
 
 export default function Home() {
-  const [status, setStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [now, setNow] = useState(() => new Date());
-  const [requestError, setRequestError] = useState(null);
-  const [toast, setToast] = useState(null);
-  const toastTimer = useRef(null);
-
-  async function refresh({ notify = false } = {}) {
-    setLoading(true);
-    try {
-      const response = await fetch("/api/status", { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) {
-        throw new Error(payload?.error ?? "无法刷新状态。");
-      }
-      setStatus(payload);
-      setNow(new Date());
-      setRequestError(null);
-      if (notify) {
-        setToast("更新成功");
-        clearTimeout(toastTimer.current);
-        toastTimer.current = setTimeout(() => setToast(null), 1800);
-      }
-    } catch (error) {
-      setRequestError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    refresh();
-    const refreshTimer = setInterval(refresh, 5 * 60 * 1000);
-    const clockTimer = setInterval(() => setNow(new Date()), 60 * 1000);
-    return () => {
-      clearInterval(refreshTimer);
-      clearInterval(clockTimer);
-      clearTimeout(toastTimer.current);
-    };
-  }, []);
-
-  const errors = useMemo(
-    () => [requestError, ...(status?.errors ?? [])].filter(Boolean),
-    [requestError, status]
-  );
+  const { status, loading, now, toast, refresh, errors, stale } = useCodexStatus();
+  const count = status?.availableCount;
   const usageWindows = status?.windows ?? [];
 
   return (
@@ -63,7 +20,7 @@ export default function Home() {
             <h1>Codex Watcher</h1>
             <small>
               {status?.planLabel ?? "Codex"} 订阅 ·{" "}
-              {relativeChecked(status?.lastChecked, now)}
+              {stale ? "旧数据 · " : ""}{relativeChecked(status?.lastChecked, now)}
             </small>
           </div>
         </div>
@@ -76,8 +33,8 @@ export default function Home() {
 
         <section className="resetHero">
           <span>当前可用</span>
-          <strong>{status?.availableCount ?? 0}</strong>
-          <p>个重置额度</p>
+          <strong>{count ?? (loading ? "…" : "—")}</strong>
+          <p>{count == null ? "重置数量未确认" : "个重置额度"}</p>
         </section>
 
         <NudgeCard nudge={status?.nudge} loading={loading && !status} />
@@ -94,7 +51,7 @@ export default function Home() {
         </dl>
 
         <div className="refreshStack">
-          {toast ? <div className="webToast">{toast}</div> : null}
+          {toast ? <div className="webToast" role="status">{toast}</div> : null}
           <button
             className="refreshButton"
             onClick={() => refresh({ notify: true })}
@@ -152,13 +109,13 @@ export default function Home() {
                   <span>到期队列</span>
                   <h3>储备重置</h3>
                 </div>
-                <strong>{status?.availableCount ?? 0} 个可用</strong>
+                <strong>{count == null ? "数量未知" : `${count} 个可用`}</strong>
               </header>
 
               {(status?.credits?.length ?? 0) === 0 ? (
                 <EmptyPanel
-                  title="当前没有储备的重置额度"
-                  text="Codex 已响应，但重置额度为空。"
+                  title={count === 0 ? "没有可用的储备重置" : "暂未获得储备重置明细"}
+                  text={count === 0 ? "本次显示的数据中，可用数量为 0。" : "没有明细不代表没有储备。"}
                 />
               ) : (
                 <div className="creditTable">
@@ -170,7 +127,7 @@ export default function Home() {
                     <span>提示</span>
                   </div>
                   {status.credits.map((credit, index) => (
-                    <CreditRow credit={credit} index={index} key={credit.id} />
+                    <CreditRow credit={credit} index={index} key={credit.id} stale={stale} />
                   ))}
                 </div>
               )}
@@ -250,7 +207,7 @@ function EmptyPanel({ title, text }) {
   );
 }
 
-function CreditRow({ credit, index }) {
+function CreditRow({ credit, index, stale }) {
   const expiry = expiryInfo(credit.expiresAt);
 
   return (
@@ -258,7 +215,7 @@ function CreditRow({ credit, index }) {
       <span className="rowIndex">{index + 1}</span>
       <div className="creditCopy">
         <strong>{credit.title}</strong>
-        {credit.urgency.hint ? <span>{credit.urgency.hint}</span> : null}
+        {!stale && credit.urgency.hint ? <span>{credit.urgency.hint}</span> : null}
       </div>
       <div className="creditStatus">
         <span className="badge">{credit.urgency.badge}</span>
@@ -268,7 +225,7 @@ function CreditRow({ credit, index }) {
         <strong>{expiry.text}</strong>
       </div>
       <div className="creditPrompt">
-        {expiry.useSoon ? (
+        {!stale && expiry.useSoon ? (
           <span className="useSoonBadge">尽快使用</span>
         ) : (
           <span className="creditPromptMuted">-</span>

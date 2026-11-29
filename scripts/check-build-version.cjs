@@ -1,0 +1,35 @@
+const { execFileSync } = require("node:child_process");
+const pkg = require("../package.json");
+const lock = require("../package-lock.json");
+
+function versionParts(version) {
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) return null;
+  const parts = version.split(".").map(Number);
+  return parts.every(Number.isSafeInteger) ? parts : null;
+}
+
+function checkBuildVersion(version, lockVersions, tags = []) {
+  const current = versionParts(version);
+  if (!current) throw new Error("Installer version must be major.minor.patch.");
+  if (lockVersions.some((value) => value !== version)) {
+    throw new Error("package.json and package-lock.json versions do not match.");
+  }
+  for (const tag of tags) {
+    const released = tag.startsWith("v") && versionParts(tag.slice(1));
+    if (!released) continue;
+    const firstDifference = current.findIndex((value, index) => value !== released[index]);
+    if (firstDifference >= 0 && current[firstDifference] < released[firstDifference]) {
+      throw new Error(`Installer version ${version} is older than release tag ${tag}. Update the package version and lockfile first.`);
+    }
+  }
+}
+
+if (require.main === module) {
+  const tags = process.env.WATCHER_CHECK_RELEASE_TAG === "true"
+    ? execFileSync("git", ["tag", "--list", "v*"], { encoding: "utf8" }).trim().split(/\r?\n/)
+    : [];
+  checkBuildVersion(pkg.version, [lock.version, lock.packages?.[""]?.version], tags);
+  console.log(`Installer version: ${pkg.version}`);
+}
+
+module.exports = { checkBuildVersion };

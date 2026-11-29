@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import useCodexStatus from "../hooks/useCodexStatus.js";
 import { expiryInfo, relativeChecked } from "../../lib/widget.js";
 
 import CompanionTheme from "../components/CompanionTheme.jsx";
@@ -11,57 +12,18 @@ import useWidgetLayout from "../hooks/useWidgetLayout.js";
 import { themeTransparency } from "../../lib/themes.js";
 
 export default function Widget() {
-  const [status, setStatus] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [requestError, setRequestError] = useState(null);
+  const { status, loading, now, toast, refresh, errors, stale } = useCodexStatus();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [toast, setToast] = useState(null);
   const { appearance } = useAppearance();
   const transparency = themeTransparency(appearance.theme);
-  const [now, setNow] = useState(() => new Date());
-  const toastTimer = useRef(null);
   const { cardRef, isDesktop, shellRef, shellStyle } = useWidgetLayout();
-
-  async function refresh({ notify = false } = {}) {
-    setLoading(true);
-    try {
-      const response = await fetch("/api/status", { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) {
-        throw new Error(payload?.error ?? "无法刷新状态。");
-      }
-      setStatus(payload);
-      setNow(new Date());
-      setRequestError(null);
-      if (notify) {
-        setToast("更新成功");
-        clearTimeout(toastTimer.current);
-        toastTimer.current = setTimeout(() => setToast(null), 1800);
-      }
-    } catch (error) {
-      setRequestError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const count = status?.availableCount;
 
   useEffect(() => {
     document.body.classList.add("widgetBody");
-    refresh();
-    const refreshTimer = setInterval(refresh, 5 * 60 * 1000);
-    const clockTimer = setInterval(() => setNow(new Date()), 60 * 1000);
-    return () => {
-      document.body.classList.remove("widgetBody");
-      clearInterval(refreshTimer);
-      clearInterval(clockTimer);
-      clearTimeout(toastTimer.current);
-    };
+    return () => document.body.classList.remove("widgetBody");
   }, []);
 
-  const errors = useMemo(
-    () => [requestError, ...(status?.errors ?? [])].filter(Boolean),
-    [requestError, status]
-  );
   const usageWindows = status?.windows ?? [];
   const meterWindows = usageWindows.length > 0 ? usageWindows : [null];
   const credits = status?.credits ?? [];
@@ -83,12 +45,12 @@ export default function Widget() {
               <span>Codex Watcher</span>
               <div className="widgetTitleLine">
                 <strong>{status?.planLabel ?? "Codex"} 订阅</strong>
-                <small>{relativeChecked(status?.lastChecked, now)}</small>
+                <small>{stale ? "旧数据 · " : ""}{relativeChecked(status?.lastChecked, now)}</small>
               </div>
             </div>
           </div>
           <div className="widgetHeaderActions">
-            {toast ? <div className="widgetToast">{toast}</div> : null}
+            {toast ? <div className="widgetToast" role="status">{toast}</div> : null}
             <button
               aria-label="打开设置"
               className="widgetSettingsButton"
@@ -134,7 +96,7 @@ export default function Widget() {
         <section className="widgetResetTop">
           <div className="widgetHero">
             <span>当前可用重置</span>
-            <strong>{loading && !status ? "读取中" : `${status?.availableCount ?? 0} 个`}</strong>
+            <strong>{loading && !status ? "读取中" : count == null ? "未知" : `${count} 个`}</strong>
           </div>
 
           <section className="widgetTickets" aria-label="重置 ticket 到期时间">
@@ -143,7 +105,7 @@ export default function Widget() {
               <strong>最多显示 3 条</strong>
             </header>
             {expiringCredits.length === 0 ? (
-              <p className="widgetTicketEmpty">暂无可用重置 ticket</p>
+              <p className="widgetTicketEmpty">{count === 0 ? "暂无可用重置 ticket" : "暂未获得可用 ticket 明细"}</p>
             ) : (
               <div className="widgetTicketList">
                 {expiringCredits.map((credit) => {
@@ -157,7 +119,7 @@ export default function Widget() {
                         {credit.urgency.badge}
                       </span>
                       <strong>{expiry.text}</strong>
-                      {expiry.useSoon ? (
+                      {!stale && expiry.useSoon ? (
                         <span className="widgetTicketAction">尽快使用</span>
                       ) : null}
                     </article>

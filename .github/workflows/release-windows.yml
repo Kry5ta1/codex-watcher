@@ -9,6 +9,7 @@ on:
       - 'lib/**'
       - 'desktop/**'
       - 'public/**'
+      - 'scripts/**'
       - 'test/**'
       - 'package.json'
       - 'package-lock.json'
@@ -27,12 +28,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+
+      - name: Check installer version
+        env:
+          WATCHER_CHECK_RELEASE_TAG: "${{ github.ref == 'refs/heads/main' || github.base_ref == 'main' }}"
+        run: node scripts/check-build-version.cjs
 
       - name: Install dependencies
         run: npm ci
@@ -64,6 +72,16 @@ jobs:
           }
           if ($installers[0].Length -eq 0) {
             throw 'The installer is empty.'
+          }
+
+          $appExe = Get-Item -LiteralPath 'dist/win-unpacked/Codex Watcher.exe'
+          foreach ($binary in @($appExe, $installers[0])) {
+            $info = $binary.VersionInfo
+            $binaryVersion = "$($info.ProductMajorPart).$($info.ProductMinorPart).$($info.ProductBuildPart)"
+            if ($binaryVersion -ne $package.version) {
+              throw "Built $($binary.Name) reports version $binaryVersion; expected $($package.version)."
+            }
+            "Verified $($binary.Name) product version: $binaryVersion" >> $env:GITHUB_STEP_SUMMARY
           }
 
           New-Item -ItemType Directory -Path artifacts -Force | Out-Null
