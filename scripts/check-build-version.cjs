@@ -8,6 +8,14 @@ function versionParts(version) {
   return parts.every(Number.isSafeInteger) ? parts : null;
 }
 
+function compareVersions(a, b) {
+  const left = versionParts(a);
+  const right = versionParts(b);
+  if (!left || !right) throw new Error("Version must be major.minor.patch.");
+  const firstDifference = left.findIndex((value, index) => value !== right[index]);
+  return firstDifference < 0 ? 0 : Math.sign(left[firstDifference] - right[firstDifference]);
+}
+
 function checkBuildVersion(version, lockVersions, tags = []) {
   const current = versionParts(version);
   if (!current) throw new Error("Installer version must be major.minor.patch.");
@@ -17,8 +25,7 @@ function checkBuildVersion(version, lockVersions, tags = []) {
   for (const tag of tags) {
     const released = tag.startsWith("v") && versionParts(tag.slice(1));
     if (!released) continue;
-    const firstDifference = current.findIndex((value, index) => value !== released[index]);
-    if (firstDifference >= 0 && current[firstDifference] < released[firstDifference]) {
+    if (compareVersions(version, tag.slice(1)) < 0) {
       throw new Error(`Installer version ${version} is older than release tag ${tag}. Update the package version and lockfile first.`);
     }
   }
@@ -32,4 +39,4 @@ if (require.main === module) {
   console.log(`Installer version: ${pkg.version}`);
 }
 
-module.exports = { checkBuildVersion };
+module.exports = { checkBuildVersion, compareVersions, versionParts };
