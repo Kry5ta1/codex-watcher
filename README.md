@@ -67,7 +67,9 @@ The installer is written to `dist`.
 
 The **Build Windows Installer** workflow builds Windows x64 installers on pull requests that change the app/build inputs, or through **Actions → Build Windows Installer → Run workflow** on the chosen branch.
 
-It runs tests and the production build, then packages the installer. Download `Codex-Watcher-0.3.0-windows-x64` from the successful run's **Artifacts** section; it contains `Codex-Watcher-Setup-0.3.0.exe` and its SHA256 checksum. Artifact names use the version in `package.json` and are retained for 14 days.
+It runs tests and the production build, then packages the installer. Download `Codex-Watcher-<version>-windows-x64` from the successful run's **Artifacts** section; it contains `Codex-Watcher-Setup-<version>.exe` and its SHA256 checksum. Artifact names use the version in `package.json` and are retained for 14 days.
+
+Before tagging a release, merge the matching version in both `package.json` and `package-lock.json`. Builds on or targeting `main` reject versions older than an existing stable release tag.
 
 The workflow only creates build artifacts. It does not publish GitHub Releases or overwrite old release installers. A failed packaging command fails the run even if an installer file exists.
 
@@ -83,16 +85,16 @@ npm run dev
 npm run desktop:dev
 ```
 
-You can also open the web dashboard directly.
+`npm run dev` and `npm start` listen on loopback only. The status endpoint reads local account state and is not intended to be exposed to the network. You can open the web dashboard directly.
 
 ```text
-http://localhost:3000
+http://127.0.0.1:3000
 ```
 
 The compact card page is available at `/widget`.
 
 ```text
-http://localhost:3000/widget
+http://127.0.0.1:3000/widget
 ```
 
 ## Checks
