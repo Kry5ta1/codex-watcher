@@ -69,9 +69,9 @@ The **Build Windows Installer** workflow builds Windows x64 installers on pull r
 
 It runs tests and the production build, then packages the installer. Download `Codex-Watcher-<version>-windows-x64` from the successful run's **Artifacts** section; it contains `Codex-Watcher-Setup-<version>.exe` and its SHA256 checksum. Artifact names use the version in `package.json` and are retained for 14 days.
 
-Before tagging a release, merge the matching version in both `package.json` and `package-lock.json`. Builds on or targeting `main` reject versions older than an existing stable release tag.
+To ship a stable version, use `npm version <version> --no-git-tag-version` (for example `npm version 0.4.3 --no-git-tag-version`), commit both manifests in the PR, and merge after checks pass. The push to `main` rebuilds from the exact merged commit, validates both Windows binary versions and SHA-256, then creates `v<version>` and publishes a Release with the installer and checksum. PR and manual runs remain artifact-only; ordinary merges without a version bump do not publish.
 
-The workflow only creates build artifacts. It does not publish GitHub Releases or overwrite old release installers. A failed packaging command fails the run even if an installer file exists.
+The first merge that enables this workflow can publish the already prepared, untagged 0.4.2. Existing tags and releases are never overwritten. If publishing fails before public release, check the failed run and any draft or tag it created before retrying. A failed build never publishes.
 
 ## Development
 

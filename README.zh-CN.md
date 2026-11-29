@@ -70,9 +70,9 @@ npm run desktop:pack
 
 工作流先运行测试和生产构建，再生成安装包。从成功运行页面的 **Artifacts** 下载 `Codex-Watcher-<version>-windows-x64`，其中包含 `Codex-Watcher-Setup-<version>.exe` 和 SHA256 校验文件。文件名取自 `package.json` 的版本号，产物保留 14 天。
 
-发布打标签前，先将 `package.json` 和 `package-lock.json` 中相同的版本号合并到 main。main 及面向 main 的 PR 构建会拒绝低于已有稳定版本标签的版本号。
+发布稳定版时，用 `npm version <版本号> --no-git-tag-version`（例如 `npm version 0.4.3 --no-git-tag-version`）同步更新版本清单和锁文件，再随 PR 提交。合并到 `main` 后，Actions 从该合并提交重新打包，核对 Windows 应用和安装程序内部版本及 SHA-256，再创建版本标签并发布带有安装包和校验文件的 Release。PR 和手动运行仅产出测试包；以后没有升级版本号的合并不发布。
 
-该流程只生成构建产物，不发布 GitHub Release，也不会覆盖旧版安装包。打包命令失败时，即使目录中存在安装包也会将本次运行判定为失败。
+首次启用时，如果当前准备好的 0.4.2 仍未打标签，合并此工作流也会发布 0.4.2。流程不会覆盖已有标签或 Release。若发布步骤失败，先检查失败日志和是否留下草稿或标签，再决定如何重试。构建失败不会发布。
 
 ## 开发
 

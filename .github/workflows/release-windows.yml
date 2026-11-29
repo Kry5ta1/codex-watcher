@@ -2,6 +2,11 @@ name: Build Windows Installer
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - '.github/workflows/release-windows.yml'
   pull_request:
     paths:
       - '.github/workflows/release-windows.yml'
@@ -19,7 +24,34 @@ permissions:
   contents: read
 
 jobs:
+  plan-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Kry5ta1/codex-watcher'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_release: ${{ steps.plan.outputs.should_release }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check for an unreleased version
+        id: plan
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/plan-release.cjs
+
   build-installer:
+    needs: plan-release
+    if: >-
+      ${{ !cancelled() && (github.event_name != 'push' ||
+      needs.plan-release.outputs.should_release == 'true') }}
     runs-on: windows-latest
     timeout-minutes: 30
     env:
@@ -30,6 +62,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -93,7 +126,7 @@ jobs:
           "version=$($package.version)" >> $env:GITHUB_OUTPUT
           "Installer: $assetName" >> $env:GITHUB_STEP_SUMMARY
           "SHA256: $hash" >> $env:GITHUB_STEP_SUMMARY
-          'Download the installer from the Artifacts section of this run. No GitHub Release was published.' >> $env:GITHUB_STEP_SUMMARY
+          'Download the installer from the Artifacts section of this run. Publication, if eligible, is a separate job.' >> $env:GITHUB_STEP_SUMMARY
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7
@@ -103,3 +136,38 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  publish-release:
+    needs: [plan-release, build-installer]
+    if: >-
+      ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.repository == 'Kry5ta1/codex-watcher' &&
+      needs.plan-release.outputs.should_release == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: codex-watcher-stable-publication
+      queue: max
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Download the installer built by this run
+        uses: actions/download-artifact@v8
+        with:
+          name: Codex-Watcher-${{ needs.plan-release.outputs.version }}-windows-x64
+          path: artifacts
+      - name: Verify and publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.plan-release.outputs.version }}
+          RELEASE_TAG: ${{ needs.plan-release.outputs.tag }}
+        run: bash scripts/publish-release.sh
