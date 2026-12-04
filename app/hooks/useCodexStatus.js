@@ -26,7 +26,7 @@ export default function useCodexStatus() {
         setView((previous) => applyStatusResult(previous, result));
         setNow(new Date());
         if (notify) {
-          setToast(refreshMessage(result.quality));
+          setToast({ message: refreshMessage(result.quality), quality: result.quality });
           toastTimer = setTimeout(() => setToast(null), 1800);
         }
       }
@@ -44,5 +44,5 @@ export default function useCodexStatus() {
     };
   }, []);
 
-  return { ...view, loading, now, refresh, toast };
+  return { ...view, loading, now, refresh, toast: toast?.message, toastQuality: toast?.quality };
 }
