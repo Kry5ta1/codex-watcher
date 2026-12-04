@@ -65,13 +65,11 @@ The installer is written to `dist`.
 
 ## GitHub Actions packaging
 
-The **Build Windows Installer** workflow builds Windows x64 installers on pull requests that change the app/build inputs, or through **Actions → Build Windows Installer → Run workflow** on the chosen branch.
+**Build Windows Installer** is the automatic Windows x64 release workflow. To ship a stable version, run `npm version <version> --no-git-tag-version` (for example, `npm version 0.4.3 --no-git-tag-version`), commit both version manifests in a PR, and merge it into `main`.
 
-It runs tests and the production build, then packages the installer. Download `Codex-Watcher-<version>-windows-x64` from the successful run's **Artifacts** section; it contains `Codex-Watcher-Setup-<version>.exe` and its SHA256 checksum. Artifact names use the version in `package.json` and are retained for 14 days.
+Actions checks pushes to `main` that change `package.json`. If the version increases and no matching or newer stable tag exists, it tests and builds the exact merged commit, checks the app and installer versions and SHA-256, then publishes `v<version>` with the installer and checksum. PRs, manual dispatches, and unchanged versions do not build or publish installers.
 
-To ship a stable version, use `npm version <version> --no-git-tag-version` (for example `npm version 0.4.3 --no-git-tag-version`), commit both manifests in the PR, and merge after checks pass. The push to `main` rebuilds from the exact merged commit, validates both Windows binary versions and SHA-256, then creates `v<version>` and publishes a Release with the installer and checksum. PR and manual runs remain artifact-only; ordinary merges without a version bump do not publish.
-
-The first merge that enables this workflow can publish the already prepared, untagged 0.4.2. Existing tags and releases are never overwritten. If publishing fails before public release, check the failed run and any draft or tag it created before retrying. A failed build never publishes.
+Download the official installer from **Releases**. Existing tags and releases are never overwritten, and failed builds do not publish. If publication fails, check the failed run and any draft or tag it created before rerunning the failed jobs.
 
 ## Development
 

@@ -1,24 +1,10 @@
 name: Build Windows Installer
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'package.json'
-      - '.github/workflows/release-windows.yml'
-  pull_request:
-    paths:
-      - '.github/workflows/release-windows.yml'
-      - 'app/**'
-      - 'lib/**'
-      - 'desktop/**'
-      - 'public/**'
-      - 'scripts/**'
-      - 'test/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'next.config.js'
 
 permissions:
   contents: read
@@ -49,9 +35,7 @@ jobs:
 
   build-installer:
     needs: plan-release
-    if: >-
-      ${{ !cancelled() && (github.event_name != 'push' ||
-      needs.plan-release.outputs.should_release == 'true') }}
+    if: needs.plan-release.outputs.should_release == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
     env:
@@ -72,7 +56,7 @@ jobs:
 
       - name: Check installer version
         env:
-          WATCHER_CHECK_RELEASE_TAG: "${{ github.ref == 'refs/heads/main' || github.base_ref == 'main' }}"
+          WATCHER_CHECK_RELEASE_TAG: 'true'
         run: node scripts/check-build-version.cjs
 
       - name: Install dependencies
