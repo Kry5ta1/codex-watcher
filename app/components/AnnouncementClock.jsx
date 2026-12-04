@@ -1,13 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PacificSky from "./PacificSky.jsx";
 import { formatAnnouncementClock } from "../../lib/clock.js";
 
 export default function AnnouncementClock({ compact = false }) {
   // Start with identical server/client markup, then read the device clock after mount.
-  const [now, setNow] = useState(null);
+  const [state, setState] = useState(null);
   useEffect(() => {
-    const tick = () => setNow(new Date());
+    const tick = () => {
+      const clock = formatAnnouncementClock(new Date());
+      setState((previous) => ({
+        clock,
+        animate: previous != null && (
+          previous.clock.sky.phase !== clock.sky.phase || previous.animate
+        )
+      }));
+    };
     const onVisible = () => {
       if (document.visibilityState === "visible") tick();
     };
@@ -21,8 +30,10 @@ export default function AnnouncementClock({ compact = false }) {
       window.removeEventListener("focus", tick);
     };
   }, []);
-  const clock = formatAnnouncementClock(now);
+  return <PacificClockFace compact={compact} clock={state?.clock} animate={state?.animate} />;
+}
 
+export function PacificClockFace({ compact = false, clock, animate = false }) {
   return (
     <section className={`announcementClock${compact ? " compact" : ""}`} aria-label="美国太平洋时钟">
       <header className="announcementClockHeader">
@@ -43,9 +54,12 @@ export default function AnnouncementClock({ compact = false }) {
           <span className="announcementClockSeconds" aria-hidden="true">:{clock?.seconds ?? "--"}</span>
           <span className="announcementClockPeriod">{clock?.period ?? "--"}</span>
         </time>
-        <div className="announcementClockDate">
-          <strong>{clock?.date ?? "—"}</strong>
-          <span>美国太平洋时间</span>
+        <div className="announcementClockScene">
+          <div className="announcementClockDate" aria-hidden="true">
+            <strong>{clock?.sky.label ?? "—"}</strong>
+            <span>{clock?.date ?? "—"}</span>
+          </div>
+          <PacificSky phase={clock?.sky.phase} animate={animate} />
         </div>
       </div>
       {!compact ? <p className="announcementClockHint">公告时间参考 · 夏令时自动切换</p> : null}
