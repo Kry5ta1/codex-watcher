@@ -12,7 +12,7 @@ import useWidgetLayout from "../hooks/useWidgetLayout.js";
 import { themeTransparency } from "../../lib/themes.js";
 
 export default function Widget() {
-  const { status, loading, now, toast, refresh, errors, stale } = useCodexStatus();
+  const { status, loading, now, toast, toastQuality, refresh, errors, stale } = useCodexStatus();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { appearance } = useAppearance();
   const transparency = themeTransparency(appearance.theme);
@@ -50,7 +50,6 @@ export default function Widget() {
             </div>
           </div>
           <div className="widgetHeaderActions">
-            {toast ? <div className="widgetToast" role="status">{toast}</div> : null}
             <button
               aria-label="打开设置"
               className="widgetSettingsButton"
@@ -63,11 +62,16 @@ export default function Widget() {
               aria-label="刷新数据"
               className="widgetRefresh"
               disabled={loading}
+              data-refresh-result={toastQuality}
+              title={toast ?? "刷新数据"}
               onClick={() => refresh({ notify: true })}
               type="button"
             >
-              &#8635;
+              <span aria-hidden="true">
+                {toastQuality === "complete" ? "✓" : toastQuality === "partial" ? "!" : toastQuality ? "×" : "↻"}
+              </span>
             </button>
+            <span className="widgetRefreshStatus" role="status">{toast}</span>
           </div>
         </header>
 

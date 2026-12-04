@@ -771,16 +771,14 @@ p {
   white-space: nowrap;
 }
 
-.widgetToast {
-  background: var(--green);
-  border-radius: 999px;
-  box-shadow: 0 10px 24px rgb(0 0 0 / 24%);
-  color: #fff;
-  font-size: 0.82rem;
-  font-weight: 900;
-  line-height: 1;
-  padding: 8px 11px;
+/* Keep refresh results out of the measured header while announcing them. */
+.widgetRefreshStatus {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
   white-space: nowrap;
+  width: 1px;
 }
 
 .widgetRefresh {
@@ -797,6 +795,22 @@ p {
   font-weight: 900;
   height: 36px;
   justify-content: center;
+  width: 36px;
+}
+
+.widgetRefresh[data-refresh-result="complete"] {
+  background: #065f46;
+  color: #d1fae5;
+}
+
+.widgetRefresh[data-refresh-result="partial"] {
+  background: #78350f;
+  color: #fef3c7;
+}
+
+.widgetRefresh[data-refresh-result="unavailable"] {
+  background: #7f1d1d;
+  color: #fee2e2;
 }
 
 .widgetRefresh:disabled {
@@ -1368,7 +1382,7 @@ p {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-/* Keep long plan labels and refresh feedback inside the measured header. */
+/* Keep long plan labels contained at the minimum card width. */
 .widgetHeader { flex-wrap: wrap; }
 .widgetBrand { flex: 1 1 220px; }
 .widgetHeaderActions { margin-left: auto; }
