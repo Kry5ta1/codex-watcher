@@ -1379,3 +1379,107 @@ p {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* A small Pacific skyline, contained inside the original clock face. */
+.announcementClockScene {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.announcementClockScene .announcementClockDate {
+  gap: 2px;
+  min-width: 62px;
+}
+
+.announcementClockScene .announcementClockDate strong {
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.announcementClockScene .announcementClockDate span {
+  white-space: nowrap;
+}
+
+.pacificSky {
+  border: 1px solid rgb(127 150 158 / 40%);
+  border-radius: 9px;
+  display: block;
+  height: 34px;
+  overflow: hidden;
+  width: 68px;
+}
+
+.pacificSkyScene {
+  --sky-top: #18263c;
+  --sky-bottom: #425871;
+  --sky-light: #ffebc0;
+  --sky-ridge: #334b61;
+  --sky-land: #26364d;
+  --orb-start: 15px;
+  --orb-y: 0px;
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.pacificSkyScene[data-phase="morning"] {
+  --sky-top: #805980;
+  --sky-bottom: #ffc893;
+  --sky-light: #fff0ad;
+  --sky-ridge: #775b76;
+  --sky-land: #4c465f;
+  --orb-start: 21px;
+  --orb-y: 5px;
+}
+
+.pacificSkyScene[data-phase="day"] {
+  --sky-top: #2d7aa7;
+  --sky-bottom: #abdeed;
+  --sky-light: #fff5b1;
+  --sky-ridge: #528ba4;
+  --sky-land: #31647b;
+}
+
+.pacificSkyScene[data-phase="evening"] {
+  --sky-top: #473d75;
+  --sky-bottom: #c78ca5;
+  --sky-light: #f0e6ff;
+  --sky-ridge: #5b496e;
+  --sky-land: #403958;
+  --orb-start: 23px;
+  --orb-y: 1.5px;
+}
+
+.pacificSkyScene[data-phase="night"] {
+  --sky-top: #19254a;
+  --sky-bottom: #4c6491;
+  --sky-light: #e6edff;
+  --sky-ridge: #374972;
+  --sky-land: #273553;
+  --orb-y: -3px;
+}
+
+.pacificSkyOrb {
+  transform: translateY(var(--orb-y));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pacificSkyScene[data-animate] {
+    animation: pacificSkyFade 480ms ease-out both;
+  }
+  .pacificSkyScene[data-animate] .pacificSkyOrb {
+    animation: pacificSkyTraverse 480ms ease-out both;
+  }
+}
+
+@keyframes pacificSkyFade {
+  from { opacity: .48; }
+  to { opacity: 1; }
+}
+
+@keyframes pacificSkyTraverse {
+  from { transform: translateY(var(--orb-start)); }
+  to { transform: translateY(var(--orb-y)); }
+}
