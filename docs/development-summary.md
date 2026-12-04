@@ -1,5 +1,10 @@
 # Development Summary
 
+## 2026-12-04 仅在版本上涨时构建与发布
+
+- 保留 `.github/workflows/release-windows.yml` 作为唯一发布工作流。仅监听 `main` 上涉及 `package.json` 的推送，不再为 PR 或手动触发生成安装包。
+- `scripts/plan-release.cjs` 移除首次启用的历史例外，版本号未上涨时始终跳过。保持测试、二进制版本与校验值检查，以及已有标签和 Release 的保护。
+
 ## 2026-12-04 太平洋天空窗与稳定的刷新反馈
 
 - `app/components/AnnouncementClock.jsx` 按洛杉矶当地时间显示日出、白天、月升与夜空。不更改系统时间来源；仅在场景切换时播放过渡，并尊重减少动态效果设置。

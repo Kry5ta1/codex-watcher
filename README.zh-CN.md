@@ -66,13 +66,11 @@ npm run desktop:pack
 
 ## GitHub Actions 打包
 
-**Build Windows Installer** 工作流会在修改应用或构建输入的 PR 中自动构建 Windows x64 安装包，也可以在 **Actions → Build Windows Installer → Run workflow** 中选择分支手动运行。
+**Build Windows Installer** 用于自动发布 Windows x64 版。要发布新版本，用 `npm version <版本号> --no-git-tag-version`（例如 `npm version 0.4.3 --no-git-tag-version`）同步更新版本清单和锁文件，再提交 PR 并合并到 `main`。
 
-工作流先运行测试和生产构建，再生成安装包。从成功运行页面的 **Artifacts** 下载 `Codex-Watcher-<version>-windows-x64`，其中包含 `Codex-Watcher-Setup-<version>.exe` 和 SHA256 校验文件。文件名取自 `package.json` 的版本号，产物保留 14 天。
+Actions 只检查更改了 `package.json` 的主分支推送。版本号上涨且没有同版或更新的稳定标签时，才从该合并提交运行测试和构建，核对 Windows 应用、安装包版本和 SHA-256，再发布带安装包和校验文件的 `v<版本号>`。PR、手动触发以及版本未变时都不会打包或发布。
 
-发布稳定版时，用 `npm version <版本号> --no-git-tag-version`（例如 `npm version 0.4.3 --no-git-tag-version`）同步更新版本清单和锁文件，再随 PR 提交。合并到 `main` 后，Actions 从该合并提交重新打包，核对 Windows 应用和安装程序内部版本及 SHA-256，再创建版本标签并发布带有安装包和校验文件的 Release。PR 和手动运行仅产出测试包；以后没有升级版本号的合并不发布。
-
-首次启用时，如果当前准备好的 0.4.2 仍未打标签，合并此工作流也会发布 0.4.2。流程不会覆盖已有标签或 Release。若发布步骤失败，先检查失败日志和是否留下草稿或标签，再决定如何重试。构建失败不会发布。
+正式安装包从 **Releases** 下载。流程不覆盖已有标签或 Release，构建失败不会发布。如果发布失败，先检查失败日志以及是否留下草稿或标签，再决定是否重跑失败任务。
 
 ## 开发
 

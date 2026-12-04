@@ -14,14 +14,10 @@ test("a stable version bump plans an installer release from main", () => {
   assert.deepEqual(planRelease(candidate), { tag: "v0.4.2", version: "0.4.2" });
 });
 
-test("the first workflow adoption can release the current untagged version once", () => {
-  const adoption = { ...candidate, previousVersion: "0.4.2", bootstrap: true };
-  assert.equal(planRelease(adoption).tag, "v0.4.2");
-  assert.match(planRelease({ ...adoption, tags: ["v0.4.2"] }).reason, /already exists/);
-});
-
-test("routine main changes after adoption do not publish", () => {
-  assert.match(planRelease({ ...candidate, previousVersion: "0.4.2" }).reason, /did not increase/);
+test("no version increase skips publication even when the current version is untagged", () => {
+  const unchanged = { ...candidate, previousVersion: "0.4.2" };
+  assert.match(planRelease(unchanged).reason, /did not increase/);
+  assert.match(planRelease({ ...unchanged, tags: ["v0.4.2"] }).reason, /did not increase/);
 });
 
 test("duplicate, stale and prerelease tags are distinguished", () => {
